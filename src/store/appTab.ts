@@ -33,7 +33,6 @@ export class AppTabs {
     }
 
     addTab(title: string, eventKey: string, content: string,  active = false) {
-        console.log(eventKey);
         const worker = new AppTab(title, eventKey, content);
         this.tabs.push(worker);
         if (active)

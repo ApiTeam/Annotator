@@ -20,7 +20,6 @@ fetch('/prompts/annotation.md', {
     .then(response => response.text())
     .then(text => {
         rootStore.worker.addTab('Annotation prompt', 'annotation', text);
-        console.log(text);
     })
 
 fetch('/prompts/validation.md', {
@@ -32,5 +31,4 @@ fetch('/prompts/validation.md', {
     .then(response => response.text())
     .then(text => {
         rootStore.worker.addTab('Validation prompt', 'validation', text);
-        console.log(text);
     })
