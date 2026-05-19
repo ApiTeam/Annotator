@@ -1,7 +1,7 @@
 import {action, makeObservable, observable} from "mobx";
 
 export class AppTab {
-    constructor(public title: string, public eventKey: string) {
+    constructor(public title: string, public eventKey: string, public content: string) {
     }
 }
 
@@ -32,8 +32,9 @@ export class AppTabs {
         }
     }
 
-    addTab(title: string, eventKey: string, active = false) {
-        const worker = new AppTab(title, eventKey);
+    addTab(title: string, eventKey: string, content: string,  active = false) {
+        console.log(eventKey);
+        const worker = new AppTab(title, eventKey, content);
         this.tabs.push(worker);
         if (active)
             this.activeTab = worker;

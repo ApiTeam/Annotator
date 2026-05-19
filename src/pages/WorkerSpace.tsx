@@ -1,6 +1,7 @@
-import {CloseButton, Tab, Tabs} from "react-bootstrap";
+import {Tab, Tabs} from "react-bootstrap";
 import {observer} from "mobx-react-lite";
 import {rootStore} from "../store/root.ts";
+import {EditMarkdown} from "../components/EditMarkdown.tsx";
 
 /*
 const TabContent = (props: { worker: AppTab }) => {
@@ -25,7 +26,7 @@ const TabContent = (props: { worker: AppTab }) => {
  */
 
 export const WorkerSpace = observer(() => {
-    console.log(rootStore.worker.tabs.length);
+
     const onRemove = (key: string) => {
         rootStore.worker.removeTab(key);
     }
@@ -35,22 +36,29 @@ export const WorkerSpace = observer(() => {
     return (
         <Tabs
             activeKey={rootStore.worker.activeTab?.eventKey}
-            // transition={false}
+            transition={false}
             id="noanim-tab-example"
             className="mb-3"
             onSelect={onSelect}
         >
             {rootStore.worker.tabs.map(worker => {
-                console.log(worker);
                 //return <TabA key={worker.eventKey} worker={worker}/>
+                const activeTab = rootStore.worker?.activeTab;
                 return (
-                    <Tab eventKey={worker.eventKey} title={
-                        <span style={{fontSize: '0.9rem'}}>{worker.title}
-                            <CloseButton className="ms-2" style={{fontSize: '0.5rem'}}
-                                         onClick={() => onRemove(worker.eventKey)}/>
+                    <Tab eventKey={worker.eventKey} key={worker.eventKey} title={
+                        <span style={{fontSize: '0.9rem'}}>
+                            {worker === activeTab ? <b>{worker.title}</b> : worker.title}
+                            <span
+                                role="button"
+                                aria-label="Close"
+                                className="ms-2 tab-close-icon"
+                                onClick={() => onRemove(worker.eventKey)}
+                                style={{cursor: 'pointer', lineHeight: 1, fontSize: '1.1rem'}}
+                            > × </span>
                         </span>
                     }>
-                        Tab content for Profile
+                        {/*<pre className="app-context-doc">{worker.content}</pre>*/}
+                        <EditMarkdown content={worker.content}/>
                     </Tab>
                 )
             })}

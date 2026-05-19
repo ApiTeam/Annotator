@@ -4,7 +4,7 @@
     bottom: 0;
     overflow: hidden;
     width: 100%;
-    margin: 8px;
+    /*margin: 8px;*/
 }
 
 .app-doc-textarea {
@@ -15,3 +15,14 @@
     /*padding: 0.5rem;*/
 }
 
+
+.app-context-doc {
+    position: absolute;
+    width: 100%;
+    top: 0;
+    bottom: 0;
+    resize: none;
+    border: none;
+    padding: 0.5rem;
+    overflow: auto;
+}

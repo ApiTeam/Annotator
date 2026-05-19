@@ -10,7 +10,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@uiw/react-markdown-editor": "^6.1.4",
+    "@uiw/react-md-editor": "^4.1.0",
     "bootstrap": "^5.3.8",
+    "lucide-react": "^1.16.0",
     "mobx": "^6.15.3",
     "mobx-react-lite": "^4.1.1",
     "react": "^19.2.6",
