@@ -26,3 +26,10 @@
     padding: 0.5rem;
     overflow: auto;
 }
+
+.app-single-line {
+    max-width: 15rem; /* Обязательно задать ширину или max-width */
+    white-space: nowrap; /* Запрещает перенос текста на новую строку */
+    overflow: hidden; /* Прячет текст, вышедший за пределы ширины */
+    text-overflow: ellipsis; /* Добавляет троеточие в конце видимой строки */
+}

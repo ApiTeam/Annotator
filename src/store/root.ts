@@ -1,4 +1,5 @@
 import {AppTabs} from "./appTab.ts";
+import {AppDoc} from "./document.ts";
 
 
 export class RootStore {
@@ -19,16 +20,18 @@ fetch('/prompts/annotation.md', {
 })
     .then(response => response.text())
     .then(text => {
-        rootStore.worker.addTab('Annotation prompt', 'annotation', text);
+        const doc = new AppDoc();
+        doc.text = text;
+        rootStore.worker.addTab(doc, true);
     })
 
-fetch('/prompts/validation.md', {
-    method: 'GET',
-    headers: {
-        'Content-Type': 'text/markdown; charset=utf-8'
-    }
-})
-    .then(response => response.text())
-    .then(text => {
-        rootStore.worker.addTab('Validation prompt', 'validation', text);
-    })
+// fetch('/prompts/validation.md', {
+//     method: 'GET',
+//     headers: {
+//         'Content-Type': 'text/markdown; charset=utf-8'
+//     }
+// })
+//     .then(response => response.text())
+//     .then(text => {
+//         rootStore.worker.addTab('Validation prompt', 'validation', text);
+//     })

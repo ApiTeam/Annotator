@@ -2,13 +2,12 @@ import {Button} from "react-bootstrap";
 import {DownloadCloud} from 'lucide-react';
 import {AppDoc} from "../store/document.ts";
 
-export const FileLoad = (props: { onLoad: (text: string, file: any) => void  }) => {
+export const FileLoad = (props: { onLoad: (doc: AppDoc) => void  }) => {
 
     const onLoad = async () => {
         const doc = new AppDoc();
         await doc.open();
-        if(doc.text)
-        props.onLoad(doc.text, doc.file)
+        props.onLoad(doc)
     }
     return (
         <div>

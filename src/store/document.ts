@@ -1,7 +1,22 @@
+import {nanoid} from "nanoid";
+
 export class AppDoc {
     fileHandle?: FileSystemFileHandle;
     file?: File;
-    text?: string;
+    text: string = '';
+    readonly docId!: string;
+
+    get name() {
+        return this.file?.name || 'noname';
+    }
+
+    constructor() {
+        this.docId = nanoid().toUpperCase();
+    }
+
+    setText(value: string) {
+        this.text = value;
+    }
 
     async open() {
         try {
@@ -26,18 +41,17 @@ export class AppDoc {
         }
     }
 
-    async save(text: string) {
+    async save() {
 
         try {
             if (!this.fileHandle) throw new Error();
             const writable = await this.fileHandle.createWritable();
 
             // Записываем новый текст (он полностью затрет старый)
-            await writable.write(text);
+            await writable.write(this.text || '');
 
             // Закрываем поток — данные физически сохраняются на диск
             await writable.close();
-            this.text = text;
             console.log("Файл успешно обновлен на компьютере!");
         } catch (err) {
             console.error('Ошибка сохранения или пользователь отменил действие:', err);

@@ -1,13 +1,9 @@
 import {action, makeObservable, observable} from "mobx";
-
-export class AppTab {
-    constructor(public title: string, public eventKey: string, public content: string) {
-    }
-}
+import type {AppDoc} from "./document.ts";
 
 export class AppTabs {
-    activeTab?: AppTab;
-    tabs: AppTab[] = [];
+    activeTab?: AppDoc;
+    tabs: AppDoc[] = [];
 
     constructor() {
         makeObservable(this, {
@@ -20,22 +16,21 @@ export class AppTabs {
     }
 
     setActiveTab(eventKey: string) {
-        const tab = this.tabs.find(tab => tab.eventKey === eventKey);
+        const tab = this.tabs.find(tab => tab.docId === eventKey);
         if (tab)
             this.activeTab = tab;
     }
 
     removeTab(eventKey: string) {
-        this.tabs = this.tabs.filter(tab => tab.eventKey !== eventKey);
-        if (eventKey === this.activeTab?.eventKey) {
+        this.tabs = this.tabs.filter(tab => tab.docId !== eventKey);
+        if (eventKey === this.activeTab?.docId) {
             this.activeTab = this.tabs[0];
         }
     }
 
-    addTab(title: string, eventKey: string, content: string,  active = false) {
-        const worker = new AppTab(title, eventKey, content);
-        this.tabs.push(worker);
+    addTab(doc: AppDoc,  active = false) {
+        this.tabs.push(doc);
         if (active)
-            this.activeTab = worker;
+            this.activeTab = doc;
     }
 }

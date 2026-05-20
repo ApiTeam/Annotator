@@ -1,10 +1,10 @@
 import {Button} from "react-bootstrap";
 import {UploadCloud} from 'lucide-react';
 
-export const FileSave = (props: { onSave: () => void  }) => {
+export const FileSave = (props: {disabled: boolean, onSave: () => void  }) => {
     return (
         <div>
-            <Button onClick={props.onSave} variant="dark"><UploadCloud/></Button>
+            <Button onClick={props.onSave} variant="dark" disabled={props.disabled}><UploadCloud/></Button>
         </div>
     )
-}
+};

@@ -16,6 +16,7 @@
     "lucide-react": "^1.16.0",
     "mobx": "^6.15.3",
     "mobx-react-lite": "^4.1.1",
+    "nanoid": "^5.1.11",
     "react": "^19.2.6",
     "react-bootstrap": "^2.10.10",
     "react-dom": "^19.2.6",

@@ -35,7 +35,7 @@ export const WorkerSpace = observer(() => {
     }
     return (
         <Tabs
-            activeKey={rootStore.worker.activeTab?.eventKey}
+            activeKey={rootStore.worker.activeTab?.docId}
             transition={false}
             id="noanim-tab-example"
             className="mb-3"
@@ -45,20 +45,20 @@ export const WorkerSpace = observer(() => {
                 //return <TabA key={worker.eventKey} worker={worker}/>
                 const activeTab = rootStore.worker?.activeTab;
                 return (
-                    <Tab eventKey={worker.eventKey} key={worker.eventKey} title={
-                        <span style={{fontSize: '0.9rem'}}>
-                            {worker === activeTab ? <b>{worker.title}</b> : worker.title}
+                    <Tab eventKey={worker.docId} key={worker.docId} title={
+                        <div style={{fontSize: '0.9rem'}} className="app-single-line" title={worker.name}>
+                            {worker === activeTab ? <strong>{worker.name}</strong> : worker.name}
                             <span
                                 role="button"
                                 aria-label="Close"
                                 className="ms-2 tab-close-icon"
-                                onClick={() => onRemove(worker.eventKey)}
+                                onClick={() => onRemove(worker.docId)}
                                 style={{cursor: 'pointer', lineHeight: 1, fontSize: '1.1rem'}}
                             > × </span>
-                        </span>
+                        </div>
                     }>
                         {/*<pre className="app-context-doc">{worker.content}</pre>*/}
-                        <EditMarkdown content={worker.content}/>
+                        <EditMarkdown doc={worker}/>
                     </Tab>
                 )
             })}
