@@ -1,4 +1,10 @@
 import {nanoid} from "nanoid";
+import {action, computed, makeObservable, observable} from "mobx";
+
+export type AppDocOptions = {
+    acceptText: `.${string}` | `.${string}`[];
+    pathDir?: string;
+};
 
 export class AppDoc {
     fileHandle?: FileSystemFileHandle;
@@ -7,15 +13,31 @@ export class AppDoc {
     readonly docId!: string;
 
     get name() {
-        return this.file?.name || 'noname';
+        return this.file?.name || `logger_${new Date().toISOString()}.txt`;
     }
 
-    constructor() {
+    get type() {
+        const items = this.name.split('.');
+        const type = items[items.length - 1] || 'none';
+        switch (type) {
+            case 'txt':
+                return 'veda';
+            case 'md':
+                return 'prompt'
+            default:
+                return 'none';
+        }
+    }
+
+    constructor(private options: AppDocOptions) {
         this.docId = nanoid().toUpperCase();
-    }
-
-    setText(value: string) {
-        this.text = value;
+        makeObservable(this, {
+            file: observable,
+            text: observable,
+            name: computed,
+            setFile: action,
+            setText: action
+        })
     }
 
     async open() {
@@ -24,8 +46,8 @@ export class AppDoc {
             const [fileHandle] = await window.showOpenFilePicker({
                 multiple: false, // Разрешить выбор только одного файла
                 types: [{
-                    description: 'Текстовые файлы',
-                    accept: {'text/plain': ['.txt', '.md']},
+                    description: 'Документы veda',
+                    accept: {'text/x-app-doc': this.options.acceptText},
                 }],
             });
 
@@ -33,7 +55,9 @@ export class AppDoc {
             // 2. Получаем сам объект File из дескриптора
             this.file = await fileHandle.getFile();
             // 3. Считываем текст
-            this.text = await this.file.text();
+            let text = await this.file.text();
+            text = text.replace(/\$\$\d{1,3} .*\n?/gi, (match) => `${match.trim()}\r\n\r\n`);
+            this.setText(text);
 
         } catch (err) {
             // Обрабатываем отмену выбора пользователем или ошибки безопасности
@@ -41,10 +65,26 @@ export class AppDoc {
         }
     }
 
-    async save() {
+    setFile(file: File) {
+        this.file = file
+    }
 
+    setText(text: string) {
+        this.text = text
+    }
+
+    async save() {
         try {
-            if (!this.fileHandle) throw new Error();
+            if (!this.fileHandle) {
+                this.fileHandle = await window.showSaveFilePicker({
+                    suggestedName: this.name,
+                    types: [{
+                        description: 'Текстовые файлы',
+                        accept: {'text/plain': this.options.acceptText},
+                    }],
+                });
+                this.file = await this.fileHandle.getFile();
+            }
             const writable = await this.fileHandle.createWritable();
 
             // Записываем новый текст (он полностью затрет старый)
@@ -56,5 +96,33 @@ export class AppDoc {
         } catch (err) {
             console.error('Ошибка сохранения или пользователь отменил действие:', err);
         }
+    }
+
+    async saveAs() {
+        try {
+            // 1. Открываем диалоговое окно сохранения
+            const handle = await window.showSaveFilePicker({
+                suggestedName: this.name,
+                types: [{
+                    description: 'Текстовые файлы',
+                    accept: {'text/plain': this.options.acceptText},
+                }],
+            });
+
+            // 2. Создаем поток для записи
+            const writable = await handle.createWritable();
+
+            // 3. Записываем данные и закрываем файл
+            await writable.write(this.text);
+            await writable.close();
+
+            console.log('Файл успешно сохранен!');
+        } catch (err) {
+            console.error('Ошибка сохранения или пользователь отменил действие:', err);
+        }
+    }
+
+    parser(): string[] {
+        return this.text.split(/\$\$\d{1,3} .*\n?/im).filter(t => !!t).map(t => t.trim());
     }
 }

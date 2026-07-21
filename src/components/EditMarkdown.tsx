@@ -1,23 +1,34 @@
-import MDEditor, {type PreviewType} from '@uiw/react-md-editor';
-import {useState} from "react";
+import MDEditor from '@uiw/react-md-editor';
 import type {AppDoc} from "../store/document.ts";
+import {observer} from "mobx-react-lite";
 
-export const EditMarkdown = (props: { doc: AppDoc, preview?: PreviewType }) => {
-    const [value, setValue] = useState(props.doc.text);
+
+export enum EditMode {
+    EDIT,
+    VIEW
+}
+
+export const EditMarkdown = observer((props: { doc: AppDoc, mode?: EditMode }) => {
+
+    const {doc, mode = EditMode.EDIT} = props;
 
     const onChange = (txt: string | undefined) => {
-        setValue(txt || '');
-        props.doc.setText(txt || '');
+        //setValue(txt || '');
+        doc.setText(txt || '');
     }
 
     return (
         <MDEditor
-            value={value}
+            value={doc.text}
             onChange={(value) => onChange(value)}
             height="unset"
             style={{position: 'absolute', bottom: 0, left: 0, right: 0, top: 0}}
-            preview={props.preview || "preview"}
+            preview={'preview'}
+            // Скрывает верхнее меню (панель инструментов)
+            hideToolbar={EditMode.VIEW === mode}
+            // Скрывает нижнюю панель изменения размера и переключатель режимов
+            visibleDragbar={EditMode.VIEW === mode}
         />
     );
-}
+})
 

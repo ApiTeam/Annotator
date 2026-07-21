@@ -1,8 +1,8 @@
 import {createBrowserRouter} from "react-router";
 import App from "./App.tsx";
 import {HomePage} from "./pages/Home.tsx";
-import {TestPage} from "./pages/Test.tsx";
-import {WorkerSpace} from "./pages/WorkerSpace.tsx";
+import {Laws} from "./pages/Laws.tsx";
+import {Prompt} from "./pages/Prompt.tsx";
 
 export const router = createBrowserRouter([
     {
@@ -10,8 +10,8 @@ export const router = createBrowserRouter([
         element: <App/>,
         children: [
             {index: true, element: <HomePage/>},
-            {path: 'test', element: <TestPage/>},
-            {path: 'worker-space', element: <WorkerSpace/>},
+            {path: 'prompt', element: <Prompt/>},
+            {path: 'laws', element: <Laws/>},
         ],
     },
 ])

@@ -28,8 +28,21 @@
 }
 
 .app-single-line {
+    display: inline-flex;
     max-width: 15rem; /* Обязательно задать ширину или max-width */
     white-space: nowrap; /* Запрещает перенос текста на новую строку */
-    overflow: hidden; /* Прячет текст, вышедший за пределы ширины */
+    overflow-x: hidden; /* Прячет текст, вышедший за пределы ширины */
     text-overflow: ellipsis; /* Добавляет троеточие в конце видимой строки */
+    color: #333;
 }
+
+.app-tab-close-icon {
+    cursor: pointer;
+    display: inline-block;
+    color: #999;
+}
+
+.app-tab-close-icon:hover {
+    color: #333;
+}
+
