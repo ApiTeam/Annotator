@@ -1,9 +1,14 @@
 import {nanoid} from "nanoid";
 import {action, computed, makeObservable, observable} from "mobx";
+import { toast } from 'react-hot-toast';
 
 export type AppDocOptions = {
     acceptText: `.${string}` | `.${string}`[];
     pathDir?: string;
+    /** Имя документа, созданного без файла (например, вставка текста). */
+    name?: string;
+    /** true — вкладка открывается в режиме редактирования. */
+    editable?: boolean;
 };
 
 export class AppDoc {
@@ -11,9 +16,12 @@ export class AppDoc {
     file?: File;
     text: string = '';
     readonly docId!: string;
+    readonly editable: boolean;
 
     get name() {
-        return this.file?.name || `logger_${new Date().toISOString()}.txt`;
+        return this.file?.name
+            || this.options.name
+            || `документ_${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
     }
 
     get type() {
@@ -21,7 +29,7 @@ export class AppDoc {
         const type = items[items.length - 1] || 'none';
         switch (type) {
             case 'txt':
-                return 'veda';
+                return 'document';
             case 'md':
                 return 'prompt'
             default:
@@ -31,6 +39,7 @@ export class AppDoc {
 
     constructor(private options: AppDocOptions) {
         this.docId = nanoid().toUpperCase();
+        this.editable = options.editable ?? false;
         makeObservable(this, {
             file: observable,
             text: observable,
@@ -46,7 +55,7 @@ export class AppDoc {
             const [fileHandle] = await window.showOpenFilePicker({
                 multiple: false, // Разрешить выбор только одного файла
                 types: [{
-                    description: 'Документы veda',
+                    description: 'Документы Annotator',
                     accept: {'text/x-app-doc': this.options.acceptText},
                 }],
             });
@@ -54,10 +63,8 @@ export class AppDoc {
             this.fileHandle = fileHandle;
             // 2. Получаем сам объект File из дескриптора
             this.file = await fileHandle.getFile();
-            // 3. Считываем текст
-            let text = await this.file.text();
-            text = text.replace(/\$\$\d{1,3} .*\n?/gi, (match) => `${match.trim()}\r\n\r\n`);
-            this.setText(text);
+            // 3. Считываем текст как есть
+            this.setText(await this.file.text());
 
         } catch (err) {
             // Обрабатываем отмену выбора пользователем или ошибки безопасности
@@ -92,7 +99,8 @@ export class AppDoc {
 
             // Закрываем поток — данные физически сохраняются на диск
             await writable.close();
-            console.log("Файл успешно обновлен на компьютере!");
+            console.log("Файл успешно обновлен на компьютере!");            
+            toast.success('Файл успешно обновлен на компьютере!');
         } catch (err) {
             console.error('Ошибка сохранения или пользователь отменил действие:', err);
         }
@@ -116,13 +124,10 @@ export class AppDoc {
             await writable.write(this.text);
             await writable.close();
 
-            console.log('Файл успешно сохранен!');
+            console.log('Файл успешно сохранен!');        
+            toast.success('Файл успешно сохранен!');
         } catch (err) {
             console.error('Ошибка сохранения или пользователь отменил действие:', err);
         }
-    }
-
-    parser(): string[] {
-        return this.text.split(/\$\$\d{1,3} .*\n?/im).filter(t => !!t).map(t => t.trim());
     }
 }

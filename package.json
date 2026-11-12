@@ -1,18 +1,28 @@
 {
-  "name": "veda-client",
+  "name": "annotator-client",
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.15.0"
+  },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "concurrently -k -n web,api -c cyan,magenta \"vite\" \"node --use-system-ca --watch --import tsx server/index.ts\"",
+    "dev:web": "vite",
+    "dev:server": "node --use-system-ca --watch --import tsx server/index.ts",
+    "build": "tsc -b && vite build && tsc -p tsconfig.server.json",
+    "build:server": "tsc -p tsconfig.server.json",
+    "start": "node --use-system-ca server-dist/index.js",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@uiw/react-markdown-editor": "^6.1.4",
     "@uiw/react-md-editor": "^4.1.0",
     "bootstrap": "^5.3.8",
+    "express": "^5.3.0",
     "lucide-react": "^1.16.0",
     "mobx": "^6.15.3",
     "mobx-react-lite": "^4.1.1",
@@ -20,21 +30,26 @@
     "react": "^19.2.6",
     "react-bootstrap": "^2.10.10",
     "react-dom": "^19.2.6",
+    "react-hot-toast": "^2.6.0",
     "react-router": "^7.15.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
     "@types/node": "^24.12.3",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@types/wicg-file-system-access": "^2023.10.7",
     "@vitejs/plugin-react": "^6.0.1",
+    "concurrently": "^10.0.7",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",
-    "vite": "^8.0.12"
+    "vite": "^8.0.12",
+    "vitest": "^5.1.0"
   }
 }

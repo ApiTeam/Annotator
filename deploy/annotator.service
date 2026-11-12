@@ -1,0 +1,29 @@
+[Unit]
+Description=Annotator (Express API + static)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=annotator
+Group=annotator
+WorkingDirectory=/opt/annotator
+
+# .env читает сам сервер из /opt/annotator/.env; дублировать его в EnvironmentFile не нужно.
+Environment=NODE_ENV=production
+
+# Node 22.15+: --use-system-ca доверяет системному хранилищу сертификатов
+# (нужно, если TLS перехватывает корпоративный прокси).
+ExecStart=/usr/bin/node --use-system-ca /opt/annotator/server-dist/index.js
+
+Restart=on-failure
+RestartSec=5
+
+# Минимальное ужесточение: приложению нужно только читать код, dist/ и .env.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

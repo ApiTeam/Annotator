@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Локальные секреты и артефакты сервера
+.env
+.env.local
+server-dist
+.npm-cache

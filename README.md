@@ -1,73 +1,354 @@
-# React + TypeScript + Vite
+# Annotator
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Инструмент для **автоматического аннотирования нормативно-правовых актов**. Пользователь
+загружает инструкцию (промпт) и документ, приложение генерирует аннотацию через DeepSeek,
+проверяет её по критериям и при необходимости переписывает — до трёх итераций. Результат
+показывается в разделе «Результат» с журналом и панелью «Итоговая аннотация».
 
-Currently, two official plugins are available:
+Состоит из двух частей:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **React SPA** (`src/`) — интерфейс, вкладки документов и инструкций, прогоны;
+- **Express-прокси** (`server/`) — хранит ключ DeepSeek и ходит в API от имени браузера.
 
-## React Compiler
+Ключ никогда не попадает в браузер: SPA обращается только к `/api/chat` и `/api/config`.
+В production тот же сервер раздаёт собранный frontend из `dist/`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```
+Браузер (React)  ──/api/chat──▶  Express-прокси  ──HTTPS──▶  api.deepseek.com
+      │                              │
+      └── вкладки, прогоны, UI        └── ключ, модель, таймауты (.env)
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Возможности
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- загрузка нескольких документов (`.txt`) и инструкций (`.md`) во вкладки;
+- создание пустого документа и вставка текста в Markdown-редакторе без загрузки файла;
+- редактирование и сохранение инструкции обратно в файл;
+- цикл «генерация → валидация → исправление ошибок» с настройкой числа итераций;
+- отмена выполняющегося прогона, таймаут запроса, проверка размера документа;
+- прогон как отдельная модель: свой статус, журнал, итог и текст ошибки;
+- панель «Итоговая аннотация» с кнопками «Копировать» и «Сохранить» (`.txt`);
+- статус «Ошибка выполнения» и toast с текстом ошибки; повторный запуск после сбоя;
+- история последних 20 прогонов и переключение между ними;
+- ключ DeepSeek и настройки модели живут только на сервере.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Требования
+
+- Node.js 22.15+: npm-скрипты запускают сервер с `--use-system-ca`, чтобы доверять
+  корпоративным TLS-сертификатам (без этого Node не видит сертификат прокси и
+  DeepSeek отвечает `fetch failed`). На более старых версиях Node используйте
+  `NODE_EXTRA_CA_CERTS` и запускайте сервер без флага (см. раздел про 502);
+- Chromium или Microsoft Edge: File System Access API и буфер обмена не работают
+  в Firefox/Safari;
+- страница должна открываться с `localhost`/`127.0.0.1` или по HTTPS;
+- ключ DeepSeek.
+
+## Быстрый старт
+
+```bash
+npm install
 ```
+
+Создайте `.env` из шаблона и впишите ключ:
+
+```bash
+# Windows PowerShell
+Copy-Item .env.example .env
+# Linux/macOS
+cp .env.example .env
+```
+
+```dotenv
+DEEPSEEK_API_KEY=sk-...
+```
+
+Запуск в разработке (Vite и API-сервер одновременно):
+
+```bash
+npm run dev
+```
+
+- интерфейс: `http://localhost:5173` (Vite);
+- API: `http://127.0.0.1:3001`, запросы `/api/*` проксируются Vite автоматически;
+- `.env` читает сервер; Vite берёт из него только `PORT` для адреса прокси.
+
+Если ключ не задан, приложение запустится, но прогон завершится ошибкой
+«На сервере не задан DEEPSEEK_API_KEY. Проверьте ...» — она будет в журнале,
+в панели результата и во всплывающем уведомлении.
+
+### Где должен лежать `.env`
+
+Файл должен находиться **в корне проекта**, рядом с `package.json`:
+
+```
+C:\projects\other\Annotator\.env
+```
+
+Не `server/.env`, не `dist/.env` и не `server-dist/.env` — сервер ищет файл
+относительно своего расположения, но всегда на уровень выше `server/` или
+`server-dist/`, то есть в корне.
+
+`.env` читается один раз при старте сервера. Если вы изменили файл при запущенном
+`npm run dev`, остановите его (Ctrl+C) и запустите снова: `tsx watch` не следит
+за `.env`.
+
+Проверка, что ключ подхватился:
+
+```bash
+curl http://127.0.0.1:3001/api/health
+# {"ok":true,"keyConfigured":true}
+```
+
+При старте сервер печатает путь к `.env` и был ли файл найден. Если
+`keyConfigured: false` — файла нет по указанному пути, строка `DEEPSEEK_API_KEY`
+пустая/сломана или сервер не перезапущен после правки. Также убедитесь, что
+запущен именно `npm run dev` (Vite + API), а не только `npm run dev:web`.
+
+### 502 Bad Gateway / «Не удалось обратиться к DeepSeek: fetch failed»
+
+Node.js использует собственное хранилище корневых сертификатов. В корпоративной сети
+TLS-трафик часто перехватывает прокси (Kaspersky Endpoint Security и аналоги), и Node
+не доверяет его сертификату: в причине ошибки будет `SELF_SIGNED_CERT_IN_CHAIN` или
+`UNABLE_TO_VERIFY_LEAF_SIGNATURE`.
+
+npm-скрипты запускают сервер с флагом `--use-system-ca`, который добавляет системное
+хранилище сертификатов Windows. После обновления кода перезапустите `npm run dev`
+(или `npm start`). Проверить TLS можно так:
+
+```bash
+node --use-system-ca -e "fetch('https://api.deepseek.com/').then(r => console.log(r.status)).catch(e => console.error(e.cause?.code))"
+```
+
+`401` означает, что TLS в порядке (запрос без ключа), `SELF_SIGNED_CERT_IN_CHAIN` —
+что сертификат прокси всё ещё не доверенный.
+
+Если Node старее 22.15, флага нет. Обновите Node либо уберите `--use-system-ca`
+из npm-скриптов и запускайте сервер с CA в окружении вручную:
+
+```powershell
+$env:NODE_EXTRA_CA_CERTS = "C:\certs\corporate-root.pem"
+node --watch --import tsx server/index.ts   # разработка
+node server-dist/index.js                   # production
+```
+
+В `.env` эту переменную класть бесполезно: Node читает её раньше, чем сервер
+загружает `.env`.
+
+## Production
+
+```bash
+npm run build   # типы, frontend в dist/, сервер в server-dist/
+npm start       # Express на http://127.0.0.1:3001: /api + статика dist/
+```
+
+`HOST=0.0.0.0` в `.env` открывает сервер для сети. Если приложение доступно не только
+локально, ставьте его за reverse proxy с HTTPS и ограничением доступа: у API нет
+встроенной аутентификации.
+
+`npm run preview` запускает только Vite-превью frontend и проксирует `/api` на тот же
+порт API — для полноценной проверки production используйте `npm start`.
+
+Подробная инструкция по деплою на Ubuntu 24.04 + nginx (systemd, HTTPS, обновления,
+типовые ошибки) — в [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Настройки сервера
+
+Все параметры читаются из `.env` (или переменных окружения). `.env` в git не попадает.
+
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `DEEPSEEK_API_KEY` | — | ключ DeepSeek, обязателен для `/api/chat` |
+| `DEEPSEEK_API_URL` | `https://api.deepseek.com/chat/completions` | endpoint API |
+| `DEEPSEEK_MODEL` | `deepseek-chat` | модель |
+| `ITERATIONS_COUNT` | `3` | число итераций генерации/валидации |
+| `ITERATIONS_DELAY_MS` | `2000` | пауза между запросами |
+| `REQUEST_TIMEOUT_MS` | `120000` | таймаут одного запроса к DeepSeek |
+| `MAX_DOCUMENT_CHARS` | `100000` | лимит размера документа |
+| `HOST` | `127.0.0.1` | адрес, который слушает сервер |
+| `PORT` | `3001` | порт API |
+
+Клиенту через `/api/config` отдаются только несекретные значения: число итераций,
+задержка, лимит документа и таймаут. Ключ, URL и модель остаются на сервере.
+
+## API
+
+### `GET /api/config`
+
+Публичные настройки клиента:
+
+```json
+{
+  "ITERATIONS_COUNT": 3,
+  "ITERATIONS_DELAY_MS": 2000,
+  "MAX_DOCUMENT_CHARS": 100000,
+  "REQUEST_TIMEOUT_MS": 120000
+}
+```
+
+### `GET /api/health`
+
+Диагностика конфигурации без раскрытия ключа:
+
+```json
+{"ok": true, "keyConfigured": true}
+```
+
+`keyConfigured: false` означает, что сервер не видит `DEEPSEEK_API_KEY` — проверьте
+путь к `.env` и перезапустите сервер.
+
+### `POST /api/chat`
+
+Один запрос к DeepSeek через прокси.
+
+```json
+{
+  "systemPrompt": "Ты юрист-эксперт...",
+  "messages": [
+    {"role": "user", "content": "Текст документа..."}
+  ]
+}
+```
+
+Успех — `200 {"content": "..."}`. Ошибки — `{"error": "..."}` с кодом:
+
+- `400` — неверное тело запроса (пустой промпт, неизвестная роль, превышены лимиты);
+- `502` — ошибка DeepSeek или сети;
+- `503` — не задан `DEEPSEEK_API_KEY`;
+- `504` — таймаут ответа DeepSeek.
+
+Сервер проверяет размеры (не более 20 сообщений, 100k символов на промпт,
+200k на сообщение, 400k суммарно) и обрывает upstream-запрос, если клиент отключился.
+Цикл итераций и нормализация вердикта по-прежнему выполняются в браузере; на сервер
+уходят отдельные запросы генерации и валидации.
+
+## Как пользоваться
+
+1. Откройте раздел **«Инструкции»** и загрузите `.md`-файл с промптом (см. формат ниже).
+   При необходимости отредактируйте его и нажмите «Сохранить».
+2. Откройте раздел **«Документы»** и загрузите `.txt` с текстом правового акта.
+3. Убедитесь, что активны нужные вкладки инструкции и документа: статус в навбаре
+   должен смениться на «Готов к выполнению».
+4. Нажмите ✨ «Начать обработку» — откроется раздел **«Результат»**.
+5. Слева идёт журнал, справа — панель «Итоговая аннотация». После успешной валидации
+   доступны «Копировать» и «Сохранить».
+6. Пока прогон выполняется, доступна кнопка «Остановить».
+7. Если прогонов несколько, вверху раздела «Результат» можно переключиться на любой
+   из последних 20.
+
+## Формат инструкции
+
+Промпт — обычный Markdown с двумя разделами, заданными заголовками
+**«Промпт аннотации»** и **«Промпт валидации»**. Заголовок может быть
+markdown-заголовком (`## ...`), жирным текстом (`**...**`) или отдельной строкой;
+регистр, лишние `#` и двоеточие в конце не важны. Всё, что стоит до первого
+заголовка, игнорируется.
+
+```markdown
+## Промпт аннотации
+
+Ты юрист-эксперт. Составь аннотацию документа...
+
+## Промпт валидации
+
+Проверь аннотацию по критериям... Если всё в порядке, ответь ровно OK.
+```
+
+Рабочий пример с правилами аннотирования лежит в [docs/selctor.prompt.md](docs/selctor.prompt.md).
+
+Если один из разделов отсутствует, прогон завершится ошибкой с сообщением,
+какие заголовки нужны. Оба заголовка обязательны; старый формат с маркерами
+`$$NNN` больше не поддерживается.
+
+Вердикт валидатора нормализуется: `OK`, `ok`, `ОК`, `**OK**`, `OK.`,
+`Вердикт: OK` и ответ с пояснениями на следующей строке считаются успехом;
+отчёт о нарушениях — нет.
+
+## Скрипты
+
+| Команда | Что делает |
+|---|---|
+| `npm run dev` | Vite + API-сервер одновременно (concurrently) |
+| `npm run dev:web` | только Vite |
+| `npm run dev:server` | только API-сервер (`node --watch`, системный CA) |
+| `npm run build` | типы + frontend в `dist/` + сервер в `server-dist/` |
+| `npm run build:server` | только сборка сервера |
+| `npm start` | production-сервер: `/api` + статика `dist/` (системный CA) |
+| `npm run preview` | Vite-превью frontend (нужен запущенный API) |
+| `npm run lint` | ESLint (клиент и сервер) |
+| `npm test` | Vitest, один прогон |
+| `npm run test:watch` | Vitest в watch-режиме |
+
+## Структура проекта
+
+```
+src/                         React SPA
+  main.tsx                   загрузка /api/config, затем роутер
+  router.tsx                 маршруты: /, /laws, /prompt, /run
+  config.ts                  публичные настройки с бекенда
+  store/ai.ts                цикл генерации/валидации и вызов /api/chat
+  store/run.ts               модель прогона и хранилище прогонов
+  store/documentSize.ts      оценка размера документа
+  store/prompt.ts            разбор инструкции по заголовкам
+  store/verdict.ts           нормализация вердикта
+  pages/Run.tsx              журнал и итоговая аннотация
+  components/                кнопки, редактор, статус, RunLog, AnnotationPanel
+server/                      Express-прокси
+  index.ts                   приложение, статика dist/, SPA-fallback
+  api.ts                     GET /api/config, GET /api/health, POST /api/chat
+  deepseek.ts                запрос к DeepSeek, таймаут, отмена
+  config.ts                  чтение .env и значения по умолчанию
+deploy/                      примеры systemd-юнита и конфига nginx
+docs/                        примеры документов и промптов, DEPLOY.md
+```
+
+## Как это устроено
+
+- `main.tsx` загружает `/api/config` и только потом импортирует роутер; если бекенд
+  недоступен, пользователь видит сообщение об ошибке вместо пустого экрана.
+- `RootStore` содержит вкладки документов/инструкций и `RunsStore`.
+- `RunsStore.start(doc, prompt)` создаёт `Run` с оценкой размера, статусом `running`
+  и пустым журналом; у прогона есть собственный `AbortController`.
+- `AppAI.execute()` выполняет итерации в `try/catch/finally`: генерация и валидация
+  идут через `/api/chat`, результат и ошибки пишутся в `run.logs`. `finally`
+  гарантирует финальный статус `DONE`/`FAILED`.
+- `server/deepseek.ts` подставляет ключ и модель, ограничивает запрос таймаутом
+  и пробрасывает отмену от клиента.
+- В production `server/index.ts` раздаёт `dist/` и отдаёт `index.html` для клиентских
+  маршрутов React Router.
+- История прогонов и открытые вкладки живут в памяти браузера и теряются при перезагрузке.
+
+## Безопасность
+
+- ключ DeepSeek хранится в `.env` на сервере, не входит в бандл и не отдаётся
+  ни одним эндпоинтом;
+- `.env`, `.env.local` и `server-dist/` исключены из git;
+- сервер по умолчанию слушает только `127.0.0.1`;
+- у API нет аутентификации: не открывайте его в интернет без reverse proxy
+  с авторизацией и HTTPS;
+- тексты документов и промптов уходят в DeepSeek — учитывайте это при работе
+  с чувствительными материалами.
+
+## Ограничения
+
+- для работы нужен запущенный бекенд; статическая сборка без API не работает;
+- нет аутентификации и многопользовательского режима;
+- нет сохранения сессии и истории на диске; хранятся последние 20 прогонов в памяти;
+- аннотация, не прошедшая валидацию, показывается как черновик — её нужно проверять
+  вручную;
+- документы больше `MAX_DOCUMENT_CHARS` не отправляются в модель — их нужно делить
+  на части вручную;
+- File System Access API и буфер обмена работают только в Chromium/Edge
+  в защищённом контексте.
+
+## Тесты
+
+```bash
+npm test
+```
+
+62 клиентских теста покрывают разбор инструкции, нормализацию вердикта, оценку
+размера, типы документов и черновики, вкладки, статусы (включая `FAILED`) и модель
+прогона. Сервер проверяется смоук-тестом: `/api/config`, `/api/chat` без ключа (503),
+валидация тела (400), статика и SPA-fallback; юнит-тестов сервера пока нет.
+
+Vitest запускается в окружении `node`, тесты лежат рядом с кодом (`src/**/*.test.ts`).

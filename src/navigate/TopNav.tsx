@@ -1,91 +1,86 @@
-import {Container, Nav, Navbar} from "react-bootstrap";
+import {Button, Container, Nav, Navbar} from "react-bootstrap";
 import {Link, useMatch} from "react-router";
 import {FileLoad} from "../components/FileLoad.tsx";
 import {rootStore} from "../store/root.ts";
 import {FileSave} from "../components/FileSave.tsx";
-import type {AppDoc} from "../store/document.ts";
+import {AppDoc} from "../store/document.ts";
 import {observer} from "mobx-react-lite";
 import {AiStart} from "../components/AiStart.tsx";
-import {InfoIcon} from "lucide-react";
+import {StatusIndicator} from "../components/TaskStatusIndicator.tsx";
+import {Toaster} from "react-hot-toast";
+import {FilePlus2} from "lucide-react";
+
+let nextDraftNumber = 1;
 
 // eslint-disable-next-line react-refresh/only-export-components
 const ToolsForDocs = () => {
     const onLoad = (doc: AppDoc) => {
-        const fileName = doc.file?.name;
-        //debugger;
-        //const text = source.split(/\$\$\d{1,3} .*?\n/).filter(t => !!t);
-        //const [annotation, name, txt] = text;
-        //rootStore.worker.addTab(file.name, hashCode(name), `${name}\n${txt}`, true);
-        if (fileName)
-            rootStore.laws.addTab(doc, true);
+        rootStore.laws.addTab(doc, true);
+    };
 
-    }
-
-    const onSave = async () => {
-        const doc = rootStore.laws.activeTab;
-        if (doc)
-            await doc.save();
-
-        //await saveFile("Привет, этот текст сохранится в файл!");
-    }
+    const onNew = () => {
+        const doc = new AppDoc({
+            acceptText: '.txt',
+            name: `Документ ${nextDraftNumber++}.txt`,
+            editable: true,
+        });
+        rootStore.laws.addTab(doc, true);
+    };
 
     return (
         <>
-            <Navbar.Text className="me-auto">Status: <InfoIcon/></Navbar.Text>
-            <Nav className="">
-                <AiStart/>
+            <Navbar.Text className="me-auto"><StatusIndicator/></Navbar.Text>
+            <Nav className="align-items-center gap-2">
                 <FileLoad onLoad={onLoad} options={{acceptText: '.txt'}}/>
-                <FileSave onSave={onSave} disabled={!rootStore.laws.activeTab}/>
-
+                <Button onClick={onNew} variant="dark" title="Новый документ (вставить текст)">
+                    <FilePlus2 size={18}/>
+                </Button>
+                <AiStart/>
             </Nav>
         </>
-    )
-}
+    );
+};
 
-
-// eslint-disable-next-line react-refresh/only-export-components
-const ToolsForPrompt = () => {
+const ToolsForPrompt = observer(() => {
     const onLoad = (doc: AppDoc) => {
-        const fileName = doc.file?.name;
-        if (fileName)
-            rootStore.prompts.addTab(doc, true);
-
-    }
+        rootStore.prompts.addTab(doc, true);
+    };
 
     const onSave = async () => {
-        const doc = rootStore.laws.activeTab;
-        if (doc)
+        const doc = rootStore.prompts.activeTab;
+        if (doc) {
             await doc.save();
-
-        //await saveFile("Привет, этот текст сохранится в файл!");
-    }
+        }
+    };
 
     return (
-        <Nav className="">
+        <Nav className="align-items-center gap-2">
             <FileLoad onLoad={onLoad} options={{acceptText: ['.md']}}/>
-            <FileSave onSave={onSave} disabled={!rootStore.laws.activeTab}/>
+            <FileSave onSave={onSave} disabled={!rootStore.prompts.activeTab}/>
         </Nav>
-    )
-}
+    );
+});
 
 export const TopNav = observer(() => {
-
-    //const isActiveRoot = !!useMatch('');
     const isActiveLaws = !!useMatch('laws');
     const isActivePrompt = !!useMatch('prompt');
+    const isActiveRun = !!useMatch('run');
 
     return (
-        <Navbar bg="dark" data-bs-theme="dark" fixed={'top'}>
+        <Navbar bg="dark" data-bs-theme="dark" fixed="top">
             <Container>
                 <Nav className="me-auto">
-                    <Navbar.Brand as={Link} to="">VEDA</Navbar.Brand>
-                    {/*<Nav.Link active={isActiveRoot} as={Link} to="">Home</Nav.Link>*/}
+                    <Navbar.Brand as={Link} to="">Annotator</Navbar.Brand>
                     <Nav.Link active={isActiveLaws} as={Link} to="laws">Документы</Nav.Link>
                     <Nav.Link active={isActivePrompt} as={Link} to="prompt">Инструкции</Nav.Link>
+                    {rootStore.runs.items.length > 0 && (
+                        <Nav.Link active={isActiveRun} as={Link} to="run">Результат</Nav.Link>
+                    )}
                 </Nav>
                 {isActiveLaws && <ToolsForDocs/>}
                 {isActivePrompt && <ToolsForPrompt/>}
             </Container>
+            <Toaster position="bottom-right"/>
         </Navbar>
-    )
+    );
 });
