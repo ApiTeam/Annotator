@@ -87,7 +87,10 @@ If `/api/config` fails, `main.tsx` renders a startup error instead of a blank pa
   `AppDocOptions.name`/`editable` create a draft tab (pasted text) that opens in the
   Markdown editor; file-backed documents stay read-only by default.
 - `src/store/prompt.ts` — parses «Промпт аннотации» / «Промпт валидации» headings;
-- `src/store/verdict.ts` — `isValidationPassed()` accepts normalized `OK`/`ОК`.
+- `src/store/verdict.ts` — `isValidationPassed()` accepts a normalized pass word in
+  the first or last non-empty line (`OK`/`ОК`, markdown/quotes/periods tolerated), so a
+  verbose criteria list ending with `OK` passes, while `OK` inside a single list item
+  does not.
 - `src/store/documentSize.ts` — char/token estimate and limit check.
 - `src/store/run.ts` — `Run` (status, log entries, annotation, error, document size,
   `AbortController`) and `RunsStore` (last 20, active run). A run is not an `AppDoc`.

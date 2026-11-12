@@ -6,13 +6,9 @@ const stripWrapping = (value: string): string => value
     .replace(/[.!;:,]+$/, '')
     .trim();
 
-/**
- * Приводит ответ валидатора к сравнимому виду: убирает markdown-разметку,
- * кавычки, завершающие знаки препинания, префикс «Вердикт:/Ответ:»
- * и оставляет первую строку в нижнем регистре.
- */
-export const normalizeVerdict = (report: string): string => {
-    let cleaned = report
+/** Приводит одну строку ответа к сравнимому виду. */
+const normalizeLine = (line: string): string => {
+    let cleaned = line
         .replace(/[*_`>#]/g, '')
         .trim();
 
@@ -21,14 +17,36 @@ export const normalizeVerdict = (report: string): string => {
         cleaned = stripWrapping(cleaned);
     }
 
-    const firstLine = cleaned.split(/\r?\n/, 1)[0]?.trim() ?? '';
-
-    return firstLine
+    return cleaned
         .replace(/^(вердикт|ответ|результат)\s*[:—–-]\s*/i, '')
         .replace(/[.!;:,]+$/, '')
         .trim()
         .toLowerCase();
 };
 
-export const isValidationPassed = (report: string): boolean =>
-    PASS_VERDICTS.has(normalizeVerdict(report));
+const verdictLines = (report: string): string[] =>
+    report
+        .split(/\r?\n/)
+        .map(normalizeLine)
+        .filter(Boolean);
+
+/**
+ * Возвращает нормализованную первую строку ответа.
+ * Для проверки вердикта используйте isValidationPassed().
+ */
+export const normalizeVerdict = (report: string): string =>
+    verdictLines(report)[0] ?? '';
+
+/**
+ * Валидатор может ответить как просто «OK», так и подробным перечислением
+ * критериев с «да» и завершающим «OK». Поэтому явный вердикт ищем в первой
+ * и последней непустых строках: отчёт с нарушениями не должен проходить
+ * только из-за «OK» в отдельном пункте списка.
+ */
+export const isValidationPassed = (report: string): boolean => {
+    const lines = verdictLines(report);
+    if (lines.length === 0) {
+        return false;
+    }
+    return PASS_VERDICTS.has(lines[0]) || PASS_VERDICTS.has(lines[lines.length - 1]);
+};
