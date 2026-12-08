@@ -39,7 +39,18 @@
 }
 
 .about {
+    box-sizing: border-box;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
     padding: 4em 4em 2em;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 767.98px) {
+    .about {
+        padding: 1.25rem 1rem 2rem;
+    }
 }
 
 /* Страница результата: единственный прокручиваемый блок под навбаром. */

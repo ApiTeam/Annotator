@@ -45,12 +45,12 @@ export const StatusIndicator = observer(() => {
   const current = statusConfig[taskStatusStore.status];
 
   return (
-    <div
-      className="d-flex align-items-center gap-2 rounded-pill bg-light px-3 py-1"
+    <span
+      className="d-inline-flex align-items-center gap-2 rounded-pill bg-light px-3 py-1"
       title={current.text}
     >
       {current.icon}
       <span className="small fw-semibold text-dark">{current.text}</span>
-    </div>
+    </span>
   );
 });
